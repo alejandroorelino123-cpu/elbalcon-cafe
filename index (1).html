@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Balcón Café – Jauja</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--brown:#2a1409;--brown2:#3d1f10;--cream:#f7e9d0;--gold:#d9a94b;--red:#b3202a;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,serif;background:var(--brown);color:var(--cream);padding-bottom:90px}
+header{text-align:center;padding:28px 16px 16px;background:radial-gradient(circle at top,#5a2d17,var(--brown));border-bottom:2px solid var(--gold)}
+header img{width:150px;height:150px;border-radius:50%;border:3px solid var(--gold);object-fit:cover;margin-bottom:10px}
+header h1{font-size:2.2rem;font-style:italic;color:var(--cream)}
+header h1 span{display:block;font-size:1.2rem;letter-spacing:.3em;color:var(--gold);font-style:normal}
+header p{font-style:italic;margin-top:6px;color:var(--gold)}
+nav{position:sticky;top:0;z-index:5;background:var(--brown2);display:flex;gap:8px;overflow-x:auto;padding:10px;border-bottom:1px solid var(--gold)}
+nav button{flex:none;background:transparent;color:var(--cream);border:1px solid var(--gold);border-radius:20px;padding:8px 14px;font-size:.95rem;cursor:pointer}
+nav button.on{background:var(--gold);color:var(--brown);font-weight:bold}
+main{max-width:720px;margin:auto;padding:16px}
+h2{color:var(--gold);margin:18px 0 10px;font-size:1.5rem}
+.note{font-size:.85rem;opacity:.8;margin-bottom:10px;font-style:italic}
+.item{display:flex;align-items:center;gap:10px;background:var(--brown2);border-left:4px solid var(--red);border-radius:8px;padding:12px;margin-bottom:8px}
+.item .n{flex:1}
+.item .d{font-size:.8rem;opacity:.75}
+.price{color:var(--gold);font-weight:bold;white-space:nowrap}
+.add{background:var(--red);color:#fff;border:0;border-radius:50%;width:34px;height:34px;font-size:1.2rem;cursor:pointer}
+.bar{position:fixed;bottom:0;left:0;right:0;background:var(--red);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;cursor:pointer;font-weight:bold;z-index:10}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:20;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.box{background:var(--cream);color:var(--brown);border-radius:14px;padding:20px;width:100%;max-width:420px;max-height:85vh;overflow:auto}
+.box h3{margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #bba}
+.row button{background:var(--brown);color:var(--cream);border:0;border-radius:4px;width:26px;height:26px;cursor:pointer;margin:0 4px}
+.box input{width:100%;padding:10px;margin:8px 0;border:1px solid #999;border-radius:6px;font-size:1rem}
+.btn{display:block;width:100%;background:#25a244;color:#fff;border:0;border-radius:8px;padding:12px;font-size:1rem;margin-top:10px;cursor:pointer;font-weight:bold}
+.btn.sec{background:var(--brown)}
+#qr{display:flex;justify-content:center;margin:14px 0}
+footer{text-align:center;padding:24px 16px;color:var(--gold);font-style:italic}
+footer button{margin-top:12px;background:transparent;border:1px solid var(--gold);color:var(--gold);padding:8px 16px;border-radius:20px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+  <h1>El Balcón <span>CAFÉ · JAUJA</span></h1>
+  <p>“El sabor de nuestra tierra” ☕</p>
+</header>
+<nav id="tabs"></nav>
+<main id="menu"></main>
+<footer>
+  Tradición, sabor y momentos especiales.<br>Gracias por visitarnos. ❤️<br>
+  <button onclick="showQR()">📱 Ver código QR de la carta</button>
+</footer>
+
+<div class="bar" id="bar" onclick="openCart()"><span id="cnt">🛒 0 productos</span><span id="tot">S/ 0.00</span></div>
+
+<div class="modal" id="cartM"><div class="box">
+  <h3>🛒 Tu pedido</h3>
+  <div id="list"></div>
+  <p style="margin-top:10px"><b>Total: <span id="tot2">S/ 0.00</span></b></p>
+  <input id="name" placeholder="Tu nombre">
+  <input id="mesa" placeholder="N° de mesa (o 'Para llevar')">
+  <button class="btn" onclick="send()">Enviar pedido por WhatsApp</button>
+  <button class="btn sec" onclick="closeM('cartM')">Seguir viendo la carta</button>
+</div></div>
+
+<div class="modal" id="qrM"><div class="box" style="text-align:center">
+  <h3>QR de El Balcón Café</h3>
+  <div id="qr"></div>
+  <p style="font-size:.8rem;word-break:break-all" id="qrurl"></p>
+  <button class="btn sec" onclick="window.print()">Imprimir</button>
+  <button class="btn sec" onclick="closeM('qrM')">Cerrar</button>
+</div></div>
+
+<script>
+// ====== CONFIGURA AQUÍ ======
+const WHATSAPP = "51977342229"; // tu número con código de país, sin + ni espacios
+const SITE_URL = "https://alejandroorelino123-cpu.github.io/elbalcon-cafe/";            // opcional: la URL final de tu carta. Si está vacío usa la URL actual
+// ============================
+const MENU = [
+ {t:"🍗 Alitas", note:"Todas se sirven con papas fritas y cremas. Elige tu salsa al pedir.", items:[
+  ["6 alitas",18],["10 alitas",28],["15 alitas",40],["Alitas para compartir (25 und.)",62]],
+  salsas:"Salsas: BBQ · Búfalo · Acevichada · Parrillera · Miel y mostaza · Ají amarillo"},
+ {t:"🍔 Hamburguesas y Sándwiches", items:[
+  ["Hamburguesa clásica",12],["Hamburguesa especial",16],["Hamburguesa doble",20],["Hamburguesa con queso",15],
+  ["Club sándwich",17],["Sándwich de pollo",12],["Sándwich mixto",9],["Sándwich triple",14],
+  ["Salchipapa clásica",12],["Salchipapa especial",17]]},
+ {t:"☕ Cafetería", items:[
+  ["Espresso",5],["Americano",6],["Capuchino",9],["Mocaccino",10],["Café con leche",8],["Latte",9],
+  ["Chocolate caliente",9],["Café especial de la casa",12]]},
+ {t:"🧋 Bebidas frías", items:[
+  ["Frappe de chocolate",13],["Frappe de café",13],["Frappe de fresa",13],["Milkshake de vainilla",12],
+  ["Milkshake de chocolate",13],["Milkshake de fresa",13],["Limonada clásica",8],["Limonada frozen",10],
+  ["Jugo de naranja",9],["Jugo surtido",10]]},
+ {t:"🍰 Postres", items:[
+  ["Brownie de chocolate",8],["Cheesecake",12],["Torta de chocolate",10],["Torta tres leches",10],
+  ["Waffles clásicos",12],["Waffles con frutas",15],["Crepes de chocolate",13],["Pancakes",12]]}
+];
+const cart={}; const $=id=>document.getElementById(id);
+const money=n=>"S/ "+n.toFixed(2);
+
+function render(){
+  $("tabs").innerHTML='<button class="on" onclick="go(-1,this)">Todo</button>'+
+    MENU.map((c,i)=>`<button onclick="go(${i},this)">${c.t}</button>`).join("");
+  draw(-1);
+}
+function draw(sel){
+  $("menu").innerHTML=MENU.map((c,ci)=>(sel>=0&&sel!==ci)?"":
+    `<h2>${c.t}</h2>`+(c.note?`<p class="note">${c.note}</p>`:"")+
+    c.items.map((it,ii)=>`<div class="item"><div class="n">${it[0]}</div>
+      <div class="price">${money(it[1])}</div>
+      <button class="add" onclick="add(${ci},${ii})">+</button></div>`).join("")+
+    (c.salsas?`<p class="note">${c.salsas}</p>`:"")).join("");
+}
+function go(i,b){document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");draw(i)}
+function add(ci,ii){const it=MENU[ci].items[ii];const k=it[0];
+  cart[k]=cart[k]||{p:it[1],q:0};cart[k].q++;upd()}
+function chg(k,d){cart[k].q+=d;if(cart[k].q<=0)delete cart[k];upd();openCart()}
+function total(){return Object.values(cart).reduce((s,x)=>s+x.p*x.q,0)}
+function upd(){const q=Object.values(cart).reduce((s,x)=>s+x.q,0);
+  $("cnt").textContent="🛒 "+q+" producto"+(q==1?"":"s");$("tot").textContent=money(total());$("tot2").textContent=money(total())}
+function openCart(){
+  const ks=Object.keys(cart);
+  $("list").innerHTML=ks.length?ks.map(k=>`<div class="row"><span>${k}</span><span>
+    <button onclick="chg('${k.replace(/'/g,"\\'")}',-1)">−</button>${cart[k].q}
+    <button onclick="chg('${k.replace(/'/g,"\\'")}',1)">+</button> ${money(cart[k].p*cart[k].q)}</span></div>`).join(""):"<p>Tu pedido está vacío.</p>";
+  upd();$("cartM").classList.add("show")}
+function closeM(id){$(id).classList.remove("show")}
+function send(){
+  const ks=Object.keys(cart); if(!ks.length)return alert("Agrega productos primero");
+  let m="*Pedido - El Balcón Café (Jauja)*%0A";
+  m+="Cliente: "+encodeURIComponent($("name").value||"-")+"%0AMesa: "+encodeURIComponent($("mesa").value||"-")+"%0A%0A";
+  ks.forEach(k=>m+=cart[k].q+"x "+encodeURIComponent(k)+" - "+money(cart[k].p*cart[k].q)+"%0A");
+  m+="%0A*Total: "+money(total())+"*";
+  window.open("https://wa.me/"+WHATSAPP+"?text="+m,"_blank")}
+function showQR(){
+  const url=SITE_URL||location.href.split("#")[0];
+  $("qr").innerHTML="";new QRCode($("qr"),{text:url,width:240,height:240});
+  $("qrurl").textContent=url;$("qrM").classList.add("show")}
+render();
+</script>
+</body>
+</html>
